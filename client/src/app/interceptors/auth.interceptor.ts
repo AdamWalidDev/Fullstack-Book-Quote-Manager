@@ -8,10 +8,11 @@ import { AuthService } from '../services/auth.service';
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const path = req.url.split('?')[0];
   const isApiRequest = path.startsWith(`${environment.apiUrl}/`);
-  const isAuthRequest = path === `${environment.apiUrl}/auth/login`
+  const isPublicRequest = path === `${environment.apiUrl}/health`
+    || path === `${environment.apiUrl}/auth/login`
     || path === `${environment.apiUrl}/auth/register`;
 
-  if (!isApiRequest || isAuthRequest) {
+  if (!isApiRequest || isPublicRequest) {
     return next(req);
   }
 

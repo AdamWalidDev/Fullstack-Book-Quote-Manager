@@ -1,117 +1,84 @@
-<div class="page">
-  <div class="page-header">
-    <div>
-      <p class="eyebrow">Library</p>
-      <h1>Books</h1>
-      <p class="subtitle">Manage the shared book catalogue.</p>
+<section class="feature" aria-label="From my quotes">
+  <a routerLink="/my-citations"><i class="fas fa-quote-left"></i> From my quotes</a>
+  @if (quote(); as current) {
+    <div aria-live="polite">
+      <blockquote>{{ current.text }}</blockquote>
+      <cite>— {{ current.author }}</cite>
     </div>
-    <a routerLink="/books/add" class="btn btn-primary">
-      <i class="fas fa-plus me-2"></i>Add book
-    </a>
-  </div>
-
-  @if (error()) {
-    <div class="alert alert-danger app-alert">
-      <i class="fas fa-circle-exclamation"></i>{{ error() }}
-    </div>
-  }
-
-  <!-- Stats -->
-  <div class="stats">
-    <div class="stat">
-      <span class="stat-label">Total books</span>
-      <span class="stat-value">{{ loading() ? '—' : books().length }}</span>
-      <span class="stat-icon"><i class="fas fa-book"></i></span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Authors</span>
-      <span class="stat-value">{{ loading() ? '—' : authorCount() }}</span>
-      <span class="stat-icon"><i class="fas fa-user-pen"></i></span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Most recent publication</span>
-      <span class="stat-value">{{ loading() ? '—' : (latestYear() ?? '—') }}</span>
-      <span class="stat-icon"><i class="fas fa-calendar"></i></span>
-    </div>
-  </div>
-
-  <!-- Table -->
-  <div class="surface overflow-hidden">
-    <div class="table-toolbar">
-      <div class="search">
-        <i class="fas fa-magnifying-glass"></i>
-        <input
-          type="search"
-          class="form-control form-control-sm"
-          placeholder="Search by title or author…"
-          aria-label="Search books"
-          [ngModel]="query()"
-          (ngModelChange)="query.set($event)"
-        />
-      </div>
-      @if (!loading()) {
-        <span class="small text-muted">{{ filtered().length }} of {{ books().length }} books</span>
-      }
-    </div>
-
-    @if (loading()) {
-      <div class="dt-head"><span>Title</span><span>Author</span><span>Published</span><span></span></div>
-      @for (row of skeletonRows; track row) {
-        <div class="dt-row">
-          <div class="dt-title">
-            <span class="skeleton box"></span>
-            <span class="skeleton" [style.width.%]="70 - row * 8"></span>
-          </div>
-          <span class="skeleton" style="width: 55%"></span>
-          <span class="skeleton" style="width: 60%"></span>
-          <span></span>
-        </div>
-      }
-    } @else if (filtered().length === 0) {
-      <div class="empty-state">
-        @if (books().length === 0) {
-          <span class="empty-icon"><i class="fas fa-book-open"></i></span>
-          <h3>No books yet</h3>
-          <p>Add the first book to start building your library.</p>
-          <a routerLink="/books/add" class="btn btn-primary btn-sm"><i class="fas fa-plus me-2"></i>Add book</a>
-        } @else {
-          <span class="empty-icon"><i class="fas fa-magnifying-glass"></i></span>
-          <h3>No matches</h3>
-          <p>No books match “{{ query() }}”.</p>
-          <button class="btn btn-outline-secondary btn-sm" (click)="query.set('')">Clear search</button>
-        }
-      </div>
-    } @else {
-      <div role="table" aria-label="Books">
-        <div class="dt-head" role="row">
-          <span role="columnheader">Title</span>
-          <span role="columnheader">Author</span>
-          <span role="columnheader">Published</span>
-          <span></span>
-        </div>
-        <div class="stagger">
-          @for (book of filtered(); track book.id; let i = $index) {
-            <div class="dt-row" role="row" [style.--i]="i" [class.removing]="removingId() === book.id">
-              <div class="dt-title" role="cell">
-                <span class="avatar" [style.--hue]="hue(book.title)">{{ initials(book.title) }}</span>
-                <span class="fw-medium" [title]="book.title">{{ book.title }}</span>
-              </div>
-              <div class="dt-author text-muted text-truncate" role="cell">{{ book.author }}</div>
-              <div class="dt-date" role="cell">
-                <span class="badge-soft">{{ book.publishedDate | date: 'MMM d, y' }}</span>
-              </div>
-              <div class="dt-actions" role="cell">
-                <a [routerLink]="['/books/edit', book.id]" class="icon-btn borderless" [attr.aria-label]="'Edit ' + book.title" title="Edit">
-                  <i class="fas fa-pen"></i>
-                </a>
-                <button class="icon-btn borderless danger" (click)="deleteBook(book)" [attr.aria-label]="'Delete ' + book.title" title="Delete">
-                  <i class="fas fa-trash-can"></i>
-                </button>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
+    @if (quotes().length > 1) {
+      <button aria-label="Previous quote" (click)="moveQuote(-1)"><i class="fas fa-arrow-left"></i></button>
+      <button aria-label="Next quote" (click)="moveQuote(1)"><i class="fas fa-arrow-right"></i></button>
     }
+  } @else {
+    <blockquote>{{ quoteError() ? 'Couldn’t load your quotes.' : 'A place for words worth keeping.' }}</blockquote>
+  }
+</section>
+
+<div class="d-flex align-items-center gap-3 mb-3">
+  <h1 class="m-0">Library</h1>
+  @if (!loading() && !error()) {
+    <span class="text-muted" role="status">{{ filtered().length }} {{ filtered().length === 1 ? 'book' : 'books' }}</span>
+  }
+  <a routerLink="/books/add" class="btn btn-primary ms-auto"><i class="fas fa-plus me-2"></i>Add book</a>
+</div>
+
+<div class="tools">
+  <label>
+    <i class="fas fa-magnifying-glass"></i>
+    <input type="search" class="form-control" aria-label="Search books" placeholder="Search by title or author"
+      [ngModel]="query()" (ngModelChange)="query.set($event)" />
+  </label>
+  <select class="form-select" aria-label="Sort books" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+    <option value="title">Title A–Z</option>
+    <option value="author">Author A–Z</option>
+    <option value="recent">Newest published</option>
+  </select>
+  <div class="btn-group">
+    <button class="btn" aria-label="Grid view" [attr.aria-pressed]="grid()" (click)="grid.set(true)"><i class="fas fa-table-cells-large"></i></button>
+    <button class="btn" aria-label="List view" [attr.aria-pressed]="!grid()" (click)="grid.set(false)"><i class="fas fa-list"></i></button>
   </div>
 </div>
+
+@if (error()) {
+  <div class="alert alert-danger" role="alert">{{ error() }}
+    <button class="btn btn-link" (click)="loadBooks()">Retry</button>
+  </div>
+}
+@if (loading()) {
+  <p role="status"><span class="spinner-border spinner-border-sm me-2"></span>Loading books…</p>
+} @else if (filtered().length) {
+  <div class="shelf" [class.rows]="!grid()">
+    @for (book of filtered(); track book.id) {
+      <article [class.removing]="removingId() === book.id">
+        <div class="paper" aria-hidden="true">
+          <div class="cover" [attr.data-pattern]="(book.id - 1) % 4">
+            <strong [class.long]="book.title.length > 18">{{ book.title }}</strong>
+            <small>{{ book.author }}</small>
+          </div>
+        </div>
+        <div class="caption">
+          <h2>{{ book.title }}</h2>
+          {{ book.author }}
+        </div>
+        @if (!grid()) { <span class="date">{{ book.publishedDate | date:'MMM d, y' }}</span> }
+        <details #menu (keydown.escape)="menu.open = false" (focusout)="$event.relatedTarget && !menu.contains($any($event.relatedTarget)) && (menu.open = false)">
+          <summary [attr.aria-label]="'Actions for ' + book.title"><i class="fas fa-ellipsis"></i></summary>
+          <div class="actions">
+            <a [routerLink]="['/books/edit', book.id]">Edit</a>
+            <button (click)="menu.open = false; deleteBook(book)">Delete</button>
+          </div>
+        </details>
+      </article>
+    }
+  </div>
+} @else if (!error()) {
+  <div class="empty-state">
+    @if (query()) {
+      <h2>No matches</h2>
+      <button class="btn btn-outline-secondary" (click)="query.set('')">Clear search</button>
+    } @else {
+      <h2>No books yet</h2>
+      <p>Add the first book to start building your library.</p>
+    }
+  </div>
+}

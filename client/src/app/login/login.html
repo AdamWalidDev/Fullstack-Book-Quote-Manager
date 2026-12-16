@@ -2,9 +2,13 @@
   <h1 class="auth-title mb-4">Welcome back</h1>
 
   <button type="button" class="demo-button" [disabled]="loading()" (click)="loginAsDemo()">
-    <i class="fas fa-bolt" aria-hidden="true"></i>Try the demo
+    @if (loading()) {
+      <span class="spinner-border spinner-border-sm" role="status"></span> Signing in…
+    } @else {
+      <i class="fas fa-bolt" aria-hidden="true"></i>Try the demo
+    }
   </button>
-  <p class="demo-hint">No sign-up needed · First request may take ~30s while the free API wakes up</p>
+  <p class="demo-hint">No sign-up needed</p>
 
   @if (error()) {
     <div class="alert alert-danger app-alert">

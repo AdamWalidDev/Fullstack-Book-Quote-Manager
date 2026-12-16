@@ -4,13 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { BookService, Book } from '../services/book.service';
 import { describeHttpError } from '../services/http-error';
-import { hue, initials } from '../shared/display';
+import { Citation, CitationService } from '../services/citations.service';
 
 @Component({
   selector: 'app-home',
   imports: [RouterLink, FormsModule, DatePipe],
   templateUrl: './home.html',
-  styles: ``,
+  styleUrl: './home.scss',
 })
 export class Home implements OnInit {
   private bookService = inject(BookService);
@@ -21,33 +21,42 @@ export class Home implements OnInit {
   query = signal('');
   removingId = signal<number | null>(null);
 
-  readonly skeletonRows = [0, 1, 2, 3];
-  readonly initials = initials;
-  readonly hue = hue;
+  private citations = inject(CitationService);
+  readonly quotes = signal<Citation[]>([]);
+  readonly quoteIndex = signal(0);
+  readonly quote = computed(() => this.quotes()[this.quoteIndex()]);
+  readonly quoteError = signal(false);
+  readonly grid = signal(true);
+  readonly sort = signal('title');
 
-  // Books matching the search box
   filtered = computed(() => {
     const q = this.query().trim().toLowerCase();
-    if (!q) return this.books();
+    const order = this.sort();
     return this.books().filter(
       (b) => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
-    );
+    ).sort((a, b) => {
+      if (order === 'recent') return b.publishedDate.localeCompare(a.publishedDate);
+      if (order === 'author') return a.author.localeCompare(b.author);
+      return a.title.localeCompare(b.title);
+    });
   });
 
-  // Dashboard stats
-  authorCount = computed(() => new Set(this.books().map((b) => b.author.trim().toLowerCase())).size);
-  latestYear = computed(() => {
-    const years = this.books()
-      .map((b) => new Date(b.publishedDate).getFullYear())
-      .filter((y) => !isNaN(y));
-    return years.length ? Math.max(...years) : null;
-  });
+  moveQuote(step: number) {
+    const count = this.quotes().length;
+    if (count) this.quoteIndex.update(i => (i + step + count) % count);
+  }
 
   ngOnInit() {
     this.loadBooks();
+    this.citations.getAll().subscribe({
+      next: data => this.quotes.set(data),
+      error: () => this.quoteError.set(true),
+    });
   }
 
   loadBooks() {
+    this.loading.set(true);
+    this.error.set('');
     this.bookService.getAll().subscribe({
       next: (data) => {
         this.books.set(data);

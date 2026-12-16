@@ -123,6 +123,13 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 
+// A public, side-effect-free probe for the client during a cold start.
+app.MapGet("/api/health", (HttpResponse response) =>
+{
+    response.Headers.CacheControl = "no-store";
+    return Results.NoContent();
+}).AllowAnonymous();
+
 app.MapControllers();
 
 app.Run();
